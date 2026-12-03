@@ -87,7 +87,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 26px;
     }
 
@@ -351,6 +351,11 @@
           </div>
 
           <div>
+            <label for="orden_fabricacion">OF / ORDEN DE FABRICACIÓN</label>
+            <input type="text" id="orden_fabricacion" placeholder="Ej: 001234" />
+          </div>
+
+          <div>
             <label for="cantidad">CANTIDAD</label>
             <input type="number" id="cantidad" min="1" placeholder="Ej: 45" required />
           </div>
@@ -393,6 +398,7 @@
             <tr>
               <th>FECHA</th>
               <th>REFERENCIA</th>
+              <th>OF</th>
               <th>CANTIDAD</th>
               <th>EQUIPO ENSAYO</th>
               <th>INFORME DE PARTÍCULAS</th>
@@ -401,7 +407,7 @@
             </tr>
           </thead>
           <tbody id="tablaRegistros">
-            <tr><td colspan="7">Cargando registros...</td></tr>
+            <tr><td colspan="8">Cargando registros...</td></tr>
           </tbody>
         </table>
       </div>
@@ -488,6 +494,7 @@
       const registro = {
         fecha: document.getElementById("fecha").value,
         referencia: document.getElementById("referencia").value.trim(),
+        orden_fabricacion: document.getElementById("orden_fabricacion").value.trim() || null,
         cantidad: Number(document.getElementById("cantidad").value),
         equipo_ensayo: document.getElementById("equipo").value,
 
@@ -575,30 +582,30 @@
     }
 
     async function cargarRegistros() {
-      tabla.innerHTML = `<tr><td colspan="7">Cargando registros guardados...</td></tr>`;
+      tabla.innerHTML = `<tr><td colspan="8">Cargando registros guardados...</td></tr>`;
 
       try {
         const { data, error } = await supabaseClient
           .from("informes_particulas")
-          .select("id, fecha, referencia, cantidad, equipo_ensayo, informe_particulas, foto_url, foto_path")
+          .select("id, fecha, referencia, orden_fabricacion, cantidad, equipo_ensayo, informe_particulas, foto_url, foto_path")
           .order("fecha", { ascending: false })
           .order("id", { ascending: false });
 
         if (error) {
-          tabla.innerHTML = `<tr><td colspan="7">No se pudieron cargar los datos.</td></tr>`;
+          tabla.innerHTML = `<tr><td colspan="8">No se pudieron cargar los datos.</td></tr>`;
           mostrarMensaje("error", "ERROR: No se pudo leer la tabla de Supabase. " + error.message);
           console.error(error);
           return;
         }
 
         if (!data || data.length === 0) {
-          tabla.innerHTML = `<tr><td colspan="7">No hay registros guardados todavia.</td></tr>`;
+          tabla.innerHTML = `<tr><td colspan="8">No hay registros guardados todavia.</td></tr>`;
           return;
         }
 
         tabla.innerHTML = data.map(item => crearFila(item)).join("");
       } catch (error) {
-        tabla.innerHTML = `<tr><td colspan="7">Error inesperado cargando registros.</td></tr>`;
+        tabla.innerHTML = `<tr><td colspan="8">Error inesperado cargando registros.</td></tr>`;
         mostrarMensaje("error", "ERROR inesperado cargando registros. " + error.message);
         console.error(error);
       }
@@ -617,6 +624,7 @@
         <tr>
           <td>${formatearFecha(item.fecha)}</td>
           <td>${escaparHTML(item.referencia)}</td>
+          <td>${escaparHTML(item.orden_fabricacion || "—")}</td>
           <td>${item.cantidad}</td>
           <td>${escaparHTML(item.equipo_ensayo)}</td>
           <td>${informe}</td>
