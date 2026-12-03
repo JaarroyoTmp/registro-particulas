@@ -308,6 +308,7 @@
       </div>
       <div class="grid-4">
         <div class="campo"><label>Proyecto / Referencia</label><input id="proyectoReferencia"></div>
+        <div class="campo"><label for="ordenFabricacion">OF / Orden de fabricación</label><input id="ordenFabricacion" placeholder="Introducir OF"></div>
         <div class="campo"><label>Material</label><input id="material" value="Fundido (Acero moldeado)"></div>
         <div class="campo"><label>Piezas ensayadas</label><input id="piezasEnsayadas"></div>
         <div class="campo"><label>Estado superficial</label><input id="estadoSuperficial" value="Mecanizado"></div>
@@ -570,6 +571,7 @@ UNE - EN ISO 9934-3 (2016)</textarea></div>
 
       document.getElementById("numeroInforme").value = registroActual.numero_informe_final || registroActual.informe_particulas || "SE ASIGNARÁ AL FINALIZAR";
       document.getElementById("proyectoReferencia").value = registroActual.referencia || "";
+      document.getElementById("ordenFabricacion").value = registroActual.orden_fabricacion || "";
       document.getElementById("piezasEnsayadas").value = (registroActual.cantidad || "") + " Piezas";
       document.getElementById("resultadoPiezas").value = registroActual.cantidad || "";
       document.getElementById("cliente").value = registroActual.cliente || "";
@@ -638,6 +640,7 @@ UNE - EN ISO 9934-3 (2016)</textarea></div>
         resultado: document.getElementById("resultado").value,
         observaciones: document.getElementById("observaciones").value.trim(),
         norma: document.getElementById("evaluacion").value.trim(),
+        orden_fabricacion: val("ordenFabricacion").trim() || null,
         fecha_informe: document.getElementById("fechaInforme").value
       };
 
@@ -648,7 +651,7 @@ const { data: actualizado, error } = await supabaseClient
   .from("informes_particulas")
   .update(payload)
   .eq("id", registroActual.id)
-  .select("id, referencia, informe_particulas, numero_auto_informe, numero_informe_final, estado_informe, cliente, operario, resultado, norma, fecha_informe, informe_finalizado_at");
+  .select("id, referencia, orden_fabricacion, informe_particulas, numero_auto_informe, numero_informe_final, estado_informe, cliente, operario, resultado, norma, fecha_informe, informe_finalizado_at");
 
 if (error) {
   mostrarMensaje(
@@ -696,6 +699,7 @@ console.log("FILA ACTUALIZADA:", actualizado[0]);
   return;
 }
 
+      registroActual.orden_fabricacion = payload.orden_fabricacion;
       registroActual.numero_informe_final = numeroFinal;
       registroActual.informe_particulas = numeroFinal;
       registroActual.estado_informe = "realizado";
@@ -741,6 +745,7 @@ console.log("FILA ACTUALIZADA:", actualizado[0]);
         cliente: val("cliente"),
         extension: val("extensionEnsayo"),
         referencia: val("proyectoReferencia"),
+        ordenFabricacion: val("ordenFabricacion").trim(),
         material: val("material"),
         piezas: val("piezasEnsayadas"),
         superficie: val("estadoSuperficial"),
@@ -796,16 +801,24 @@ console.log("FILA ACTUALIZADA:", actualizado[0]);
       if (!numeroFinal) return;
 
       // Guardamos el número final en la ficha antes de generar el PDF para evitar duplicados.
-      await supabaseClient
+      const { data: guardadoOF, error: errorGuardadoOF } = await supabaseClient
         .from("informes_particulas")
         .update({
           numero_informe_final: numeroFinal,
           informe_particulas: numeroFinal,
           estado_informe: "realizado",
           informe_finalizado_at: new Date().toISOString(),
-          fecha_informe: document.getElementById("fechaInforme").value
+          orden_fabricacion: val("ordenFabricacion").trim() || null,
+        fecha_informe: document.getElementById("fechaInforme").value
         })
-        .eq("id", registroActual.id);
+        .eq("id", registroActual.id)
+        .select("id, orden_fabricacion");
+
+      if (errorGuardadoOF || !guardadoOF?.length) {
+        mostrarMensaje("error", "No se pudo guardar el registro: " + (errorGuardadoOF?.message || "Ninguna fila actualizada"));
+        return;
+      }
+      registroActual.orden_fabricacion = guardadoOF[0].orden_fabricacion;
 
       const d = datos();
       const { jsPDF } = window.jspdf;
@@ -839,7 +852,7 @@ console.log("FILA ACTUALIZADA:", actualizado[0]);
       y = tituloPDF(doc, "I - DATOS GENERALES / General data", y);
       y = tabla4(doc, y, [
         ["Cliente / Customer", d.cliente || "-", "Extensión ensayo / Test extension", d.extension || "-"],
-        ["Proyecto / Referencia", d.referencia || "-", "Material", d.material || "-"],
+        ["Proyecto / Referencia", (d.referencia || "-") + "\nOF: " + (d.ordenFabricacion || "-"), "Material", d.material || "-"],
         ["Piezas ensayadas / Tested pieces", d.piezas || "-", "Estado superficial / Surface condition", d.superficie || "-"],
         ["Fecha registro", formatearFecha(d.fechaRegistro) || "-", "Equipo ensayo", d.equipoEnsayo || "-"]
       ]);
