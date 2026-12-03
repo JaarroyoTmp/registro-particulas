@@ -309,8 +309,8 @@
         </div>
 
         <div>
-          <label>Buscar referencia / cliente / nº informe</label>
-          <input id="busqueda" placeholder="Ej: 5B02A, Talgo, 2026-095..." />
+          <label>Buscar referencia / OF / cliente / nº informe</label>
+          <input id="busqueda" placeholder="Ej: 5B02A, 001234, Talgo..." />
         </div>
 
         <div>
@@ -347,6 +347,7 @@
             <tr>
               <th>Fecha registro</th>
               <th>Referencia</th>
+              <th>OF</th>
               <th>Cantidad</th>
               <th>Equipo</th>
               <th>Cliente</th>
@@ -358,7 +359,7 @@
             </tr>
           </thead>
           <tbody id="tbodyListado">
-            <tr><td colspan="10">Cargando registros...</td></tr>
+            <tr><td colspan="11">Cargando registros...</td></tr>
           </tbody>
         </table>
       </div>
@@ -418,7 +419,7 @@
 
       if (error) {
         mostrarMensaje("error", "ERROR cargando registros: " + error.message);
-        tbodyListado.innerHTML = '<tr><td colspan="10">Error cargando registros.</td></tr>';
+        tbodyListado.innerHTML = '<tr><td colspan="11">Error cargando registros.</td></tr>';
         return;
       }
 
@@ -452,6 +453,7 @@
         datos = datos.filter(r => {
           const texto = normalizar([
             r.referencia,
+            r.orden_fabricacion,
             r.cliente,
             r.numero_informe_final,
             r.numero_auto_informe,
@@ -467,7 +469,7 @@
       document.getElementById("contadorVista").textContent = `${datos.length} registros visibles`;
 
       if (!datos.length) {
-        tbodyListado.innerHTML = '<tr><td colspan="10">No hay registros con los filtros seleccionados.</td></tr>';
+        tbodyListado.innerHTML = '<tr><td colspan="11">No hay registros con los filtros seleccionados.</td></tr>';
         return;
       }
 
@@ -484,6 +486,7 @@
           <tr>
             <td>${formatearFecha(r.fecha)}</td>
             <td><strong>${escaparHTML(r.referencia || "-")}</strong></td>
+            <td>${escaparHTML(r.orden_fabricacion || "—")}</td>
             <td>${escaparHTML(r.cantidad || "-")}</td>
             <td>${escaparHTML(r.equipo_ensayo || "-")}</td>
             <td>${escaparHTML(r.cliente || "-")}</td>
